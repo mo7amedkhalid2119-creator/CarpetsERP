@@ -1,0 +1,41 @@
+{
+  "name": "carpets-mattresses-erp-desktop",
+  "version": "1.0.1",
+  "description": "نظام إدارة السجاد والمراتب - تطبيق سطح مكتب مستقل يعمل دون إنترنت",
+  "main": "main.js",
+  "author": "Carpets ERP",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.carpetsmattresses.erp",
+    "productName": "نظام إدارة السجاد والمراتب",
+    "asar": true,
+    "files": [
+      "main.js",
+      "server.js",
+      "index.html",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": ["nsis"],
+      "artifactName": "CarpetsERP-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "نظام إدارة السجاد والمراتب"
+    }
+  }
+}
