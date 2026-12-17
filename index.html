@@ -209,6 +209,15 @@ document.addEventListener('change', function(ev){
  if(ev.target && ev.target.id==='ai_files') addAIFiles(ev.target);
 });
 Object.assign(window,{go,form,fsave,cls,del,dset,lset,isave,prn,csave,exportBackup,importBackup,journal,saveSettings,resetSettings,addAI,removeAI,openAI,addAIFiles,removeAIFile,toast,render});
+let knownUiVersion='';
+async function pollUiUpdate(){
+ try{
+  const r=await fetch('/api/ui-version',{cache:'no-store'});if(!r.ok)return;
+  const d=await r.json();if(!knownUiVersion){knownUiVersion=d.version;return;}
+  if(d.version&&d.version!==knownUiVersion&&V==='home'&&!$('#md').classList.contains('on'))location.reload();
+ }catch(_){/* Offline use remains available; retry on the next interval. */}
+}
+setInterval(pollUiUpdate,30000);
 load();
 </script>
 </body>
