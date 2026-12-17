@@ -83,6 +83,7 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  if (req.url === '/api/ui-version' && req.method === 'GET') return send(res, 200, 'application/json; charset=utf-8', JSON.stringify({ version: crypto.createHash('sha256').update(page).digest('hex') }));
   if (req.url === '/health') return send(res, 200, 'text/plain; charset=utf-8', 'ok');
   if (req.method !== 'GET' || (req.url !== '/' && req.url !== '/index.html')) return send(res, 404, 'text/plain; charset=utf-8', 'Not found');
   return send(res, 200, 'text/html; charset=utf-8', page);
