@@ -44,6 +44,10 @@ th{font-size:13px;color:var(--mu);font-weight:600}td select,td input{min-width:9
 .dash-panels{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr);gap:14px}.dash-panel{background:var(--pn);border:1px solid var(--bd);border-radius:14px;padding:16px;min-width:0}.dash-panel h3{margin:0 0 12px}.chart{height:190px;display:flex;align-items:end;gap:10px;padding:14px 4px 0;border-bottom:1px solid var(--bd)}.chart-col{height:100%;flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:6px;min-width:0}.chart-bar{width:min(34px,70%);min-height:3px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#5b8de8,#315db2)}.chart-col small{font-size:10px;color:var(--mu)}.chart-col b{font-size:10px;color:var(--mu);font-weight:500}.dash-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.dash-links button{padding:12px;text-align:right;border-radius:10px;background:var(--bg);border:1px solid var(--bd)}.dash-links button:hover{border-color:var(--ac);transform:translateY(-1px)}.dash-links span{display:block;color:var(--mu);font-size:12px}.dash-low{margin-top:14px}
 @media(max-width:850px){.dash-panels{grid-template-columns:1fr}}@media(max-width:480px){.dash-grid{grid-template-columns:1fr 1fr}.dash-value{font-size:18px}.dash-links{grid-template-columns:1fr 1fr}}
 
+
+.custom-tools{display:flex;justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:9px;background:var(--pn);border:1px solid var(--bd);border-radius:8px}
+.custom-tools button{font-size:13px}.custom-tools .pr{font-weight:600}
+.custom-preview{max-width:72px;max-height:42px;object-fit:contain;vertical-align:middle;border-radius:4px;margin-inline-start:5px}
 </style>
 </head>
 <body>
@@ -65,11 +69,36 @@ tre=()=>(+S.settings.cashOpen||0)+sum(S.sales,v=>v.paid)+sum(S.cash.filter(c=>c.
 function save(){if(!srv){try{localStorage.setItem('ss',JSON.stringify(S))}catch(e){toast('تعذر الحفظ المحلي: مساحة التخزين ممتلئة')}}if(srv)fetch('/api/data',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S)}).then(r=>{if(!r.ok)throw new Error('save');}).catch(()=>toast('تعذر حفظ قاعدة البيانات المحلية؛ احتفظ بنسخة احتياطية'))}
 async function load(){try{const r=await fetch('/api/data');if(r.ok&&(r.headers.get('content-type')||'').includes('json')){srv=true;const d=await r.json();if(d)S=d}}catch(e){}
 if(!srv){try{const d=JSON.parse(localStorage.getItem('ss'));if(d)S=d}catch(e){}}
-S=S||{};for(const k of ['customers','suppliers','items','sales','purchases','cash'])if(!Array.isArray(S[k]))S[k]=[];S.settings={company:'معرض السجاد والمراتب',phone:'',address:'',currency:'جنيه مصري',theme:'light',defaultUnit:'قطعة',invoiceNote:'',soundEnabled:true,...(S.settings||{})};S.n={customers:1,suppliers:1,items:1,sales:1,purchases:1,...(S.n||{})};applyTheme();render()}
+S=S||{};for(const k of ['customers','suppliers','items','sales','purchases','cash'])if(!Array.isArray(S[k]))S[k]=[];S.settings={company:'معرض السجاد والمراتب',phone:'',address:'',currency:'جنيه مصري',theme:'light',defaultUnit:'قطعة',invoiceNote:'',soundEnabled:true,...(S.settings||{})};S.n={customers:1,suppliers:1,items:1,sales:1,purchases:1,...(S.n||{})};S.customization=S.customization||{pages:{}};applyCustomDefinitions();applyTheme();render()}
 function toast(m){const t=$('#ts');t.textContent=m;t.className='on';clearTimeout(window.tt);window.tt=setTimeout(()=>t.className='',2400)}
 function go(v){V=v;Q='';if(v!='sales'&&v!='purchases')D=null;render()}
 function render(){$('nav').innerHTML='<h1>'+E(S.settings?.company||'إدارة السجاد والمراتب')+'</h1>'+NAV.map(([k,t])=>`<button type="button" class="${V==k?'on':''}" onclick="go('${k}')">${t}</button>`).join('');
-$('main').innerHTML=V=='home'?home():M[V]?list(V):V=='cash'?cash():V=='journal'?journal():V=='settings'?settingsPage():V=='ai'?aiPage():V=='reports'?reports():V=='backup'?backup():inv(V)}
+$('main').innerHTML=customToolbar()+(V=='home'?home():M[V]?list(V):V=='cash'?cash():V=='journal'?journal():V=='settings'?settingsPage():V=='ai'?aiPage():V=='reports'?reports():V=='backup'?backup():inv(V))}
+function customPageKey(){return V}
+function customToolbar(){return `<div class="custom-tools"><button type="button" class="pr" onclick="openPageCustomizer()">⚙️ تعديل وتخصيص الصفحة</button><span class="mu">تقدر تغير أسماء الخانات وتضيف خانات وعلامات وصور.</span></div>`}
+function applyCustomDefinitions(){
+ const pages=S.customization?.pages||{};
+ Object.keys(M).forEach(k=>{const cfg=pages[k]||{};const base=M[k].f.filter(f=>!f[3]);const labels=cfg.labels||{};M[k].f=base.map(f=>[f[0],labels[f[0]]?.label||f[1],f[2],f[3]]);
+ (cfg.fields||[]).forEach(f=>{if(!M[k].f.some(x=>x[0]===f.key))M[k].f.push([f.key,f.label,f.type==='number'?'n':'',true])})});
+}
+function openPageCustomizer(){
+ const key=customPageKey(),cfg=S.customization.pages[key]||{labels:{},fields:[],marks:{}};S.customization.pages[key]=cfg;
+ const defs=M[key]?.f||[];
+ $('#md').innerHTML=`<div class="box"><h3>تخصيص صفحة ${E(NAV.find(x=>x[0]===key)?.[1]||key)}</h3><p class="mu">غيّر اسم أي خانة، أو أضف خانة جديدة. يمكنك إرفاق صورة أو رمز لكل خانة. التعديلات تحفظ مع بيانات البرنامج.</p>
+ ${defs.map(f=>{const z=cfg.labels?.[f[0]]||{};return `<div class="g" style="border-bottom:1px solid var(--bd);padding:7px 0"><label>اسم الخانة: ${E(f[1])}<input data-c-label="${E(f[0])}" value="${E(z.label||f[1])}"></label><label>علامة / رمز<input data-c-mark="${E(f[0])}" value="${E(z.mark||'')}" placeholder="مثال: ⭐ أو 🧾"></label><label>صورة للخانة<input type="file" accept="image/*" data-c-image="${E(f[0])}"></label>${z.image?`<img class="custom-preview" src="${z.image}">`:''}</div>`}).join('')}
+ <h3>إضافة خانة جديدة</h3><div class="g"><label>اسم الخانة<input id="c_new_label" placeholder="مثال: اللون"></label><label>نوع البيانات<select id="c_new_type"><option value="text">نص</option><option value="number">رقم</option></select></label><label>علامة / رمز<input id="c_new_mark" placeholder="مثال: 🎨"></label><label>صورة للخانة<input id="c_new_image" type="file" accept="image/*"></label></div>
+ <div class="bar"><button type="button" class="pr" onclick="savePageCustomizer()">حفظ التخصيص</button><button type="button" onclick="cls()">إغلاق</button></div></div>`;$('#md').className='on';
+}
+function readImageFile(file){return new Promise((resolve,reject)=>{if(!file)return resolve('');if(file.size>700000)return reject(new Error('حجم الصورة كبير؛ اختر صورة أقل من 700 كيلوبايت'));const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
+async function savePageCustomizer(){
+ const key=customPageKey(),cfg=S.customization.pages[key]||(S.customization.pages[key]={labels:{},fields:[],marks:{}});cfg.labels=cfg.labels||{};
+ for(const el of document.querySelectorAll('[data-c-label]')){const id=el.dataset.cLabel;cfg.labels[id]=cfg.labels[id]||{};cfg.labels[id].label=el.value.trim()||M[key].f.find(f=>f[0]===id)?.[1]||id;}
+ for(const el of document.querySelectorAll('[data-c-mark]')){const id=el.dataset.cMark;cfg.labels[id]=cfg.labels[id]||{};cfg.labels[id].mark=el.value.trim()}
+ try{for(const el of document.querySelectorAll('[data-c-image]'))if(el.files?.[0]){const id=el.dataset.cImage;cfg.labels[id]=cfg.labels[id]||{};cfg.labels[id].image=await readImageFile(el.files[0])}
+ const label=$('#c_new_label')?.value.trim();if(label){const field={key:'custom_'+Date.now(),label,type:$('#c_new_type').value,mark:$('#c_new_mark').value.trim(),image:await readImageFile($('#c_new_image').files?.[0])};cfg.fields=cfg.fields||[];cfg.fields.push(field);cfg.labels[field.key]={label:field.label,mark:field.mark,image:field.image}}
+ }catch(e){return toast(e.message||'تعذر قراءة الصورة')}
+ S.customization.pages[key]=cfg;applyCustomDefinitions();save();cls();render();toast('تم حفظ تخصيص الصفحة');
+}
 function home(){
  const now=today(),month=now.slice(0,7),year=now.slice(0,4),cur=S.settings.currency||'جنيه مصري';
  const salesToday=S.sales.filter(v=>v.date==now),salesMonth=S.sales.filter(v=>(v.date||'').startsWith(month)),salesYear=S.sales.filter(v=>(v.date||'').startsWith(year));
@@ -88,10 +117,10 @@ function home(){
  <section class="dash-panel dash-low"><h3>⚠️ تنبيهات المخزون (${low.length})</h3>${low.length?tbl(['الصنف','الرصيد الحالي','حد الطلب'],low.slice(0,8).map(i=>[E(i.name),fm(stock(i)),fm(i.min)])):'<p class="mu">ممتاز! لا توجد أصناف وصلت إلى حد الطلب.</p>'}</section>`
 }
 function lt(k){const m=M[k],q=Q.toLowerCase(),R=S[k].filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q)),bal=r=>k=='items'?stock(r):(k=='customers'?cBal:sBal)(r);
-return tbl(m.f.slice(0,5).map(f=>f[1]).concat([k=='items'?'الرصيد':'الرصيد المستحق','']),R.map(r=>m.f.slice(0,5).map(f=>f[2]=='n'?fm(r[f[0]]):E(r[f[0]])).concat([fm(bal(r)),`<button type="button" onclick="form('${k}',${r.id})">تعديل</button><button class="${armed==k+r.id?'dg':''}" onclick="del('${k}',${r.id})">${armed==k+r.id?'تأكيد الحذف':'حذف'}</button>`])))}
+return tbl(m.f.slice(0,5).map(f=>{const z=S.customization?.pages?.[k]?.labels?.[f[0]]||{};return (z.mark||'')+' '+(z.label||f[1])}).concat([k=='items'?'الرصيد':'الرصيد المستحق','']),R.map(r=>m.f.slice(0,5).map(f=>f[2]=='n'?fm(r[f[0]]):E(r[f[0]])).concat([fm(bal(r)),`<button type="button" onclick="form('${k}',${r.id})">تعديل</button><button class="${armed==k+r.id?'dg':''}" onclick="del('${k}',${r.id})">${armed==k+r.id?'تأكيد الحذف':'حذف'}</button>`])))}
 function list(k){return `<h2>${M[k].t}</h2><div class="bar"><input placeholder="بحث" value="${E(Q)}" oninput="Q=this.value;$('#lt').innerHTML=lt('${k}')"><button type="button" class="pr" data-action="new-record" data-kind="${k}">إضافة ${M[k].s}</button></div><div id="lt">${lt(k)}</div>`}
 function form(k,id){const m=M[k],r=id?S[k].find(x=>x.id==id):{};
-$('#md').innerHTML=`<div class="box"><h3>${id?'تعديل':'إضافة'} ${m.s}</h3><div class="g">${m.f.map(([f,l,t])=>`<label>${l}<input id="f_${f}" ${t=='n'?'type="number" step="any"':''} value="${E(r[f]??'')}"></label>`).join('')}</div><div class="bar"><button type="button" class="pr" data-action="save-record" data-kind="${k}" data-record-id="${id||0}">حفظ</button><button type="button" onclick="cls()">إلغاء</button></div></div>`;$('#md').className='on'}
+$('#md').innerHTML=`<div class="box"><h3>${id?'تعديل':'إضافة'} ${m.s}</h3><div class="g">${m.f.map(([f,l,t])=>`<label>${E((S.customization?.pages?.[k]?.labels?.[f]?.mark||'')+' '+(S.customization?.pages?.[k]?.labels?.[f]?.label||l))}${S.customization?.pages?.[k]?.labels?.[f]?.image?`<img class="custom-preview" src="${S.customization.pages[k].labels[f].image}">`:''}<input id="f_${f}" ${t=='n'?'type="number" step="any"':''} value="${E(r[f]??'')}"></label>`).join('')}</div><div class="bar"><button type="button" class="pr" data-action="save-record" data-kind="${k}" data-record-id="${id||0}">حفظ</button><button type="button" onclick="cls()">إلغاء</button></div></div>`;$('#md').className='on'}
 function cls(){$('#md').className='';$('#md').innerHTML=''}
 function fsave(k,id){const o={};M[k].f.forEach(([f,l,t])=>o[f]=t=='n'?(+$('#f_'+f).value||0):$('#f_'+f).value.trim());
 if(!o.name)return toast('اكتب الاسم');
@@ -208,7 +237,7 @@ document.addEventListener('click', function(ev){
 document.addEventListener('change', function(ev){
  if(ev.target && ev.target.id==='ai_files') addAIFiles(ev.target);
 });
-Object.assign(window,{go,form,fsave,cls,del,dset,lset,isave,prn,csave,exportBackup,importBackup,journal,saveSettings,resetSettings,addAI,removeAI,openAI,addAIFiles,removeAIFile,toast,render});
+Object.assign(window,{go,form,fsave,cls,del,openPageCustomizer,savePageCustomizer,dset,lset,isave,prn,csave,exportBackup,importBackup,journal,saveSettings,resetSettings,addAI,removeAI,openAI,addAIFiles,removeAIFile,toast,render});
 let knownUiVersion='';
 async function pollUiUpdate(){
  try{
@@ -219,6 +248,7 @@ async function pollUiUpdate(){
 }
 setInterval(pollUiUpdate,30000);
 load();
+
 </script>
 </body>
 </html>
